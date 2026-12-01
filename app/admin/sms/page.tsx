@@ -146,15 +146,25 @@ export default function AdminSmsPage() {
 
   async function send() {
     if (!selectedRecipients.length || !message.trim()) { setError("Select recipients and write a message first."); return; }
-    if (selectedRecipients.length > 100) { setError("Please send in batches of 100 recipients or fewer."); return; }
-    if (!window.confirm(`Send this SMS to ${selectedRecipients.length} selected unique recipients? Estimated SMS segments: ${estimatedSegments}.`)) return;
+    if (!window.confirm(`Send this SMS to ${selectedRecipients.length} selected unique recipients? Estimated SMS segments: ${estimatedSegments}. The system will process the recipients automatically in batches.`)) return;
     setSending(true); setError(""); setNotice(""); setResults(null);
     try {
-      const data = await request("/", { action:"send", recipients:selectedRecipients, message });
-      setResults({total:data.total,accepted:data.accepted,failed:data.failed,details:data.results||[]});
-      setNotice(`Sending completed: ${data.accepted} accepted, ${data.failed} failed.`);
+      const combined: Array<{phone:string;name:string;success:boolean;error?:string}> = [];
+      let accepted = 0;
+      let failed = 0;
+      for (let offset = 0; offset < selectedRecipients.length; offset += 100) {
+        const batch = selectedRecipients.slice(offset, offset + 100);
+        setNotice(`Sending batch ${Math.floor(offset / 100) + 1} of ${Math.ceil(selectedRecipients.length / 100)} · ${Math.min(offset + batch.length, selectedRecipients.length)} of ${selectedRecipients.length} recipients processed.`);
+        const data = await request("/", { action:"send", recipients:batch, message });
+        accepted += Number(data.accepted || 0);
+        failed += Number(data.failed || 0);
+        combined.push(...(data.results || []));
+        setResults({total:combined.length,accepted,failed,details:[...combined]});
+      }
+      setResults({total:combined.length,accepted,failed,details:combined});
+      setNotice(`Sending completed: ${accepted} accepted, ${failed} failed out of ${combined.length} recipients.`);
       await load();
-    } catch(e) { setError(e instanceof Error ? e.message : "Sending failed."); }
+    } catch(e) { setError(e instanceof Error ? e.message : "Sending stopped before all batches were completed. Check SMS history before retrying to avoid duplicates."); }
     finally { setSending(false); }
   }
   async function saveTemplate() {
