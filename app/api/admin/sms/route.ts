@@ -197,7 +197,7 @@ export async function POST(request: NextRequest) {
         recipient_phone: recipient.phone,
         message: personalized,
         provider: "talksasa",
-        provider_status: sent.success ? "1000" : (sent.errorCode || String(sent.status || "error")),
+        provider_status: sent.success ? "success" : (sent.errorCode || String(sent.status || "error")),
         provider_response: sent.response || sent.error || null,
         provider_message_id: sent.providerMessageId || null,
         status,
