@@ -282,7 +282,7 @@ export default function AdminSmsPage() {
 
   return <main className="st-content">
     <div className="mb-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div><p className="st-eyebrow">COMMUNICATIONS</p><h1 className="st-page-title mt-2">SMS Centre</h1><p className="st-page-description">Send, manage and review SMS communications through AirTouch.</p></div>
+      <div><p className="st-eyebrow">COMMUNICATIONS</p><h1 className="st-page-title mt-2">SMS Centre</h1><p className="st-page-description">Send, manage and review SMS communications through TalkSasa.</p></div>
       <button className="st-button st-button-secondary" onClick={load}><RefreshCw size={15}/> Refresh</button>
     </div>
     <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -293,7 +293,7 @@ export default function AdminSmsPage() {
     {results && <div className="mb-4 rounded-xl bg-[var(--st-bg-soft)] p-4 text-sm">
       <p className="m-0">Batch summary: <b>{results.accepted}</b> accepted · <b>{results.failed}</b> failed · {results.total} attempted.</p>
       {results.failed > 0 && <div className="mt-3 space-y-2">{results.details.filter(item=>!item.success).map((item,index)=><div key={item.phone+index} className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800"><b>{item.name || item.phone}</b><span className="ml-2 text-red-700">{item.phone}</span><p className="mb-0 mt-1">{item.error || "SMS was not accepted."}</p></div>)}</div>}
-      <p className="mb-0 mt-3 text-[10px] text-gray-500">Accepted means AirTouch accepted the request; it does not confirm handset delivery. For timeouts, check SMS history before retrying.</p>
+      <p className="mb-0 mt-3 text-[10px] text-gray-500">Accepted means TalkSasa accepted the request; it does not confirm handset delivery. For timeouts, check SMS history before retrying.</p>
     </div>}
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
       <section className="st-card p-5">
@@ -339,7 +339,7 @@ export default function AdminSmsPage() {
         </section>
         <section className="st-card p-5">
           <div className="mb-3 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><RefreshCw size={18}/><h2 className="m-0 text-base font-semibold">ManyChat automated follow-ups</h2></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-semibold text-emerald-700">Automatic</span></div>
-          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Seven editable SMS messages are scheduled from the contact's explicit SMS consent date. The system sends each message automatically through AirTouch; WhatsApp opt-in alone is not SMS consent. Use {"{{first_name}}"} to personalize.</p>
+          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Seven editable SMS messages are scheduled from the contact's explicit SMS consent date. The system sends each message automatically through TalkSasa; WhatsApp opt-in alone is not SMS consent. Use {"{{first_name}}"} to personalize.</p>
           <div className="mb-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-slate-50 p-2"><b className="block text-lg">{followupStats.pending || 0}</b><span className="text-[9px] text-gray-500">Pending</span></div>
             <div className="rounded-lg bg-emerald-50 p-2"><b className="block text-lg">{followupStats.sent || 0}</b><span className="text-[9px] text-gray-500">Sent</span></div>
@@ -404,7 +404,7 @@ export default function AdminSmsPage() {
         </section>
         <section className="st-card p-5">
           <div className="mb-3 flex items-center gap-2"><MessageSquare size={18}/><h2 className="m-0 text-base font-semibold">New student welcome SMS</h2><span className="rounded-full bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-700">First payment event</span></div>
-          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Sent only after the first payment receipt SMS has been accepted by AirTouch. It is sent once per enrollment, never on later payments. If the receipt SMS fails or is disabled, this welcome message is not sent. Personalization: {'{{full_name}}'}, {'{{first_name}}'}.</p>
+          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Sent only after the first payment receipt SMS has been accepted by TalkSasa. It is sent once per enrollment, never on later payments. If the receipt SMS fails or is disabled, this welcome message is not sent. Personalization: {'{{full_name}}'}, {'{{first_name}}'}.</p>
           <div className="space-y-3">
             {studentWelcomeTemplates.map(template => <div key={template.id} className="rounded-xl border border-gray-100 p-3">
               <div className="mb-2 flex items-center justify-between gap-2"><b className="text-xs">{template.name}</b><label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={template.enabled} onChange={e=>setStudentWelcomeTemplates(current=>current.map(item=>item.id===template.id?{...item,enabled:e.target.checked}:item))}/> Enabled</label></div>
@@ -416,7 +416,7 @@ export default function AdminSmsPage() {
         </section>
         <section className="st-card p-5">
           <div className="mb-3 flex items-center gap-2"><MessageSquare size={18}/><h2 className="m-0 text-base font-semibold">30-day student progress &amp; review SMS</h2><span className="rounded-full bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-700">Scheduled automatically</span></div>
-          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Sent once, 30 days after the first successful payment receipt SMS is accepted by AirTouch. Existing learners whose 30-day date has already passed are excluded; only upcoming dates are scheduled. Completed lessons are calculated from attended/completed bookings. Placeholders: {'{{first_name}}'} , {'{{full_name}}'} , {'{{lessons_completed}}'} , {'{{lessons_remaining}}'} , {'{{instrument}}'} , {'{{programme_name}}'} , {'{{review_link}}'}.</p>
+          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Sent once, 30 days after the first successful payment receipt SMS is accepted by TalkSasa. Existing learners whose 30-day date has already passed are excluded; only upcoming dates are scheduled. Completed lessons are calculated from attended/completed bookings. Placeholders: {'{{first_name}}'} , {'{{full_name}}'} , {'{{lessons_completed}}'} , {'{{lessons_remaining}}'} , {'{{instrument}}'} , {'{{programme_name}}'} , {'{{review_link}}'}.</p>
           <div className="space-y-3">
             {progressReviewTemplates.map(template => <div key={template.id} className="rounded-xl border border-gray-100 p-3">
               <div className="mb-2 flex items-center justify-between gap-2"><b className="text-xs">{template.name}</b><label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={template.enabled} onChange={e=>setProgressReviewTemplates(current=>current.map(item=>item.id===template.id?{...item,enabled:e.target.checked}:item))}/> Enabled</label></div>
@@ -443,7 +443,7 @@ export default function AdminSmsPage() {
         </section>
         <section className="st-card p-5">
           <div className="mb-3 flex items-center gap-2"><MessageSquare size={18}/><h2 className="m-0 text-base font-semibold">14-day grace period ended SMS</h2><span className="rounded-full bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-700">Automatic</span></div>
-          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Sent on the 14th grace-period day. Counting starts the day after the 90-day completion SMS is accepted by AirTouch. The student lifecycle is completed automatically even if a balance remains. Placeholder: {'{{first_name}}'}.</p>
+          <p className="mb-3 text-[10px] leading-relaxed text-gray-500">Sent on the 14th grace-period day. Counting starts the day after the 90-day completion SMS is accepted by TalkSasa. The student lifecycle is completed automatically even if a balance remains. Placeholder: {'{{first_name}}'}.</p>
           <div className="space-y-3">
             {gracePeriodTemplates.map(template => <div key={template.id} className="rounded-xl border border-gray-100 p-3">
               <div className="mb-2 flex items-center justify-between gap-2"><b className="text-xs">{template.name}</b><label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={template.enabled} onChange={e=>setGracePeriodTemplates(current=>current.map(item=>item.id===template.id?{...item,enabled:e.target.checked}:item))}/> Enabled</label></div>
@@ -466,10 +466,10 @@ export default function AdminSmsPage() {
           </div>
         </section>
         <section className="st-card p-5"><div className="mb-4 flex items-center gap-2"><History size={18}/><h2 className="m-0 text-base font-semibold">Recent SMS activity</h2></div>
-          <div className="space-y-3">{logs.slice(0,10).map(log=><div key={log.id} className="border-b border-gray-100 pb-3"><div className="flex items-center justify-between gap-2"><b className="text-xs">{log.recipient_name||log.recipient_phone}</b><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${log.status==="accepted"?"bg-green-50 text-green-700":"bg-red-50 text-red-700"}`}>{log.status}</span></div><p className="mt-1 mb-1 text-[11px] text-gray-500">{log.recipient_phone} · {new Date(log.created_at).toLocaleString()} · {log.source==="airtouch_test"?"Test SMS":log.source||"SMS"}</p><p className="mb-1 text-[10px] font-medium text-amber-700">Delivery: {log.delivery_status==="accepted_by_provider"?"Accepted by AirTouch — handset delivery not confirmed":log.delivery_status==="delivered"?"Delivered":log.delivery_status==="not_accepted"?"Not accepted by provider":"Not confirmed"}</p>{log.provider_message_id&&<p className="mb-1 text-[10px] text-gray-500">Provider reference: {log.provider_message_id}</p>}<p className="m-0 line-clamp-2 text-xs">{log.message}</p></div>)}{!logs.length&&<p className="text-xs text-gray-500">No SMS history yet.</p>}</div>
+          <div className="space-y-3">{logs.slice(0,10).map(log=><div key={log.id} className="border-b border-gray-100 pb-3"><div className="flex items-center justify-between gap-2"><b className="text-xs">{log.recipient_name||log.recipient_phone}</b><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${log.status==="accepted"?"bg-green-50 text-green-700":"bg-red-50 text-red-700"}`}>{log.status}</span></div><p className="mt-1 mb-1 text-[11px] text-gray-500">{log.recipient_phone} · {new Date(log.created_at).toLocaleString()} · {log.source==="talksasa_test"?"Test SMS":log.source||"SMS"}</p><p className="mb-1 text-[10px] font-medium text-amber-700">Delivery: {log.delivery_status==="accepted_by_provider"?"Accepted by TalkSasa — handset delivery not confirmed":log.delivery_status==="delivered"?"Delivered":log.delivery_status==="not_accepted"?"Not accepted by provider":"Not confirmed"}</p>{log.provider_message_id&&<p className="mb-1 text-[10px] text-gray-500">Provider reference: {log.provider_message_id}</p>}<p className="m-0 line-clamp-2 text-xs">{log.message}</p></div>)}{!logs.length&&<p className="text-xs text-gray-500">No SMS history yet.</p>}</div>
         </section>
       </div>
     </div>
-    <p className="mt-5 text-[10px] text-gray-500">AirTouch acceptance is recorded separately from handset delivery. The current provider API response confirms acceptance, not final delivery.</p>
+    <p className="mt-5 text-[10px] text-gray-500">TalkSasa acceptance is recorded separately from handset delivery. The current provider API response confirms acceptance, not final delivery.</p>
   </main>;
 }
