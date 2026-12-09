@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { supabaseServer } from "@/lib/supabase-server";
 import { renderSautiTamuEmail } from "@/lib/email-template-renderer";
-import { sendairtouchSms } from "@/lib/airtouch";
+import { sendTalkSasaSms } from "@/lib/talksasa";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const NAIROBI_TIME_ZONE = "Africa/Nairobi";
@@ -595,7 +595,7 @@ export async function POST(request: NextRequest) {
         .eq("id", booking.booking_id)
         .single();
 
-    let smsResult: Awaited<ReturnType<typeof sendairtouchSms>> = {
+    let smsResult: Awaited<ReturnType<typeof sendTalkSasaSms>> = {
       success: false,
       error: "SMS not attempted",
     };
@@ -639,7 +639,7 @@ export async function POST(request: NextRequest) {
     const defaultBookingSms = "Hello {{full_name}}, your Sauti Tamu trial lesson is confirmed for {{lesson_date}}{{lesson_time}}. We look forward to welcoming you. For enquiries, contact Sauti Tamu Piano Center.";
     const smsMessage = bookingSmsTemplate?.enabled === false ? "" : (bookingSmsTemplate?.message || defaultBookingSms).replace(/{{\s*full_name\s*}}/gi, cleanName).replace(/{{\s*lesson_date\s*}}/gi, lessonDateText).replace(/{{\s*lesson_time\s*}}/gi, lessonTimeText ? ` at ${lessonTimeText}` : "");
     try {
-      if (smsMessage) smsResult = await sendairtouchSms(cleanWhatsapp, smsMessage);
+      if (smsMessage) smsResult = await sendTalkSasaSms(cleanWhatsapp, smsMessage);
       if (!smsResult.success) {
         console.error("airtouch booking confirmation SMS failed:", smsResult.error);
       }
