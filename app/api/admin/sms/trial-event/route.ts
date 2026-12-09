@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendTalkSasaSms, normalizeKenyanMsisdn } from "@/lib/talksasa";
+import { sendairtouchSms, normalizeKenyanMsisdn } from "@/lib/airtouch";
 
 export const runtime = "nodejs";
 
@@ -31,11 +31,11 @@ export async function POST(request: NextRequest) {
       .replace(/{{\s*full_name\s*}}/gi, lead.full_name || "there")
       .replace(/{{\s*instrument\s*}}/gi, String(booking.instrument || "music"))
       .replace(/{{\s*booking_link\s*}}/gi, "https://sauti-tamu-booking-kufp.onrender.com/book");
-    const sent = await sendTalkSasaSms(phone, message);
+    const sent = await sendairtouchSms(phone, message);
     const status = sent.success ? "accepted" : "failed";
     await supabaseServer.from("sms_messages").insert({
       recipient_name: lead.full_name || null, recipient_phone: phone, message,
-      provider: "talksasa", provider_status: sent.success ? "success" : String(sent.status || "error"),
+      provider: "airtouch", provider_status: sent.success ? "success" : String(sent.status || "error"),
       provider_response: sent.response || sent.error || null, status,
       source: event, sent_by: auth.user.id,
     });
