@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { supabaseServer } from "@/lib/supabase-server";
-import { normalizeKenyanMsisdn } from "@/lib/talksasa";
+import { normalizeKenyanMsisdn } from "@/lib/airtouch";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
