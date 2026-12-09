@@ -20,10 +20,11 @@ function validSecret(received: string | null, expected: string) {
 function normalizeWhatsAppNumber(value: string): string | null {
   const digits = value.replace(/\D/g, "");
   if (!digits) return null;
-  const normalized = digits.startsWith("254") || digits.startsWith("0") || digits.length === 9
-    ? normalizeKenyanMsisdn(digits)
-    : digits;
-  if (!/^\d{8,15}$/.test(normalized)) return null;
+
+  // ManyChat contacts are Kenya-only. Normalize local Kenyan formats,
+  // then reject every number that is not a valid Kenyan mobile MSISDN.
+  const normalized = normalizeKenyanMsisdn(digits);
+  if (!/^254[17]\d{8}$/.test(normalized)) return null;
   return `+${normalized}`;
 }
 
@@ -59,11 +60,24 @@ export async function POST(request: NextRequest) {
     const contactId = String(contact.contact_id ?? contact.id ?? "").trim();
     const phoneInput = String(contact.whatsapp_id ?? contact.whatsappId ?? contact.phone ?? "").trim();
     const phone = normalizeWhatsAppNumber(phoneInput);
-    if (!contactId || contactId.length > 160 || !phone) {
+    if (!contactId || contactId.length > 160) {
       return NextResponse.json({
         success: false,
-        error: "A ManyChat Contact ID and valid WhatsApp ID phone number are required.",
+        error: "A valid ManyChat Contact ID is required.",
       }, { status: 400 });
+    }
+
+    // A non-Kenyan or invalid number is intentionally ignored with HTTP 200
+    // so ManyChat does not repeatedly retry a contact that this workspace
+    // is not configured to store.
+    if (!phone) {
+      return NextResponse.json({
+        success: true,
+        saved: false,
+        ignored: true,
+        reason: "non_kenyan_or_invalid_number",
+        message: "Contact not saved. Sauti Tamu ManyChat contacts are limited to valid Kenyan mobile numbers (+2547 or +2541).",
+      });
     }
 
     const firstName = String(contact.first_name ?? "").trim().slice(0, 120) || null;
