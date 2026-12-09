@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
               recipient_phone: student.whatsapp_number,
               message: welcomeMessage,
               provider: "talksasa",
-              provider_status: welcomeResult.success ? "1000" : String(welcomeResult.errorCode || welcomeResult.status || "error"),
+              provider_status: welcomeResult.success ? "success" : String(welcomeResult.errorCode || welcomeResult.status || "error"),
               provider_response: welcomeResult.response || welcomeResult.error || null,
               provider_message_id: welcomeResult.providerMessageId || null,
               status: welcomeResult.success ? "accepted" : "failed",
