@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendairtouchSms } from "@/lib/airtouch";
+import { sendTalkSasaSms } from "@/lib/talksasa";
 
 const TASK_TYPES = [
   "trial_reminder_24h",
@@ -131,7 +131,7 @@ async function processSms(request: NextRequest) {
       }
 
       attemptedMessage = message;
-      const sentResult = await sendairtouchSms(lead.whatsapp_number, message);
+      const sentResult = await sendTalkSasaSms(lead.whatsapp_number, message);
       if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
       providerAccepted = true;
 
@@ -327,7 +327,7 @@ async function processSms(request: NextRequest) {
             .replace(/{{\s*balance\s*}}/gi, formatMoney(remainingBalance))
             .replace(/{{\s*due_date\s*}}/gi, formatDate(String(schedule.due_date)));
 
-          const sentResult = await sendairtouchSms(student.whatsapp_number, message);
+          const sentResult = await sendTalkSasaSms(student.whatsapp_number, message);
           if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
           const sentAt = new Date().toISOString();
           const { error: smsLogError } = await supabaseServer.from("sms_messages").insert({
@@ -412,7 +412,7 @@ async function processSms(request: NextRequest) {
       const firstName = String(contact.first_name || "").trim() || String(contact.full_name || "").trim().split(/\s+/)[0] || "there";
       const message = String(template.message).replace(/{{\s*(?:first_name|full_name)\s*}}/gi, firstName);
       attemptedMessage = message;
-      const sentResult = await sendairtouchSms(contact.phone_e164, message);
+      const sentResult = await sendTalkSasaSms(contact.phone_e164, message);
       if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
       providerAccepted = true;
       const now = new Date().toISOString();
@@ -645,7 +645,7 @@ async function processSms(request: NextRequest) {
             attemptedName = student.full_name || "";
             attemptedMessage = String(template.message)
               .replace(/{{\s*full_name\s*}}/gi, student.full_name || "there");
-            const sentResult = await sendairtouchSms(attemptedPhone, attemptedMessage);
+            const sentResult = await sendTalkSasaSms(attemptedPhone, attemptedMessage);
             if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
             providerAccepted = true;
             const sentAt = new Date().toISOString();
@@ -751,7 +751,7 @@ async function processSms(request: NextRequest) {
           if (student?.status === "active" && enrollment?.status === "active" && template?.enabled && student.whatsapp_number?.trim()) {
             const firstName = String(student.full_name || "there").trim().split(/\s+/)[0] || "there";
             const message = String(template.message).replace(/{{\s*first_name\s*}}/gi, firstName).replace(/{{\s*full_name\s*}}/gi, student.full_name || "there");
-            const sent = await sendairtouchSms(student.whatsapp_number, message);
+            const sent = await sendTalkSasaSms(student.whatsapp_number, message);
             if (!sent.success) throw new Error(sent.error || "airtouch did not accept the grace-period SMS.");
             accepted = true;
             const sentAt = new Date().toISOString();
@@ -986,7 +986,7 @@ async function processSms(request: NextRequest) {
               .replace(/{{\s*first_name\s*}}/gi, firstName)
               .replace(/{{\s*end_date\s*}}/gi, formatEndDate(String(notice.end_date)));
 
-            const sendResult = await sendairtouchSms(attemptedPhone, attemptedMessage);
+            const sendResult = await sendTalkSasaSms(attemptedPhone, attemptedMessage);
             if (!sendResult.success) throw new Error(sendResult.error || "airtouch send failed.");
             providerAccepted = true;
             const sentAt = new Date().toISOString();
@@ -1125,7 +1125,7 @@ async function processSms(request: NextRequest) {
             .replace(/{{\s*instrument\s*}}/gi, instrument)
             .replace(/{{\s*programme_name\s*}}/gi, programmeName)
             .replace(/{{\s*review_link\s*}}/gi, String(template.review_link || ""));
-          const sendResult = await sendairtouchSms(attemptedPhone, attemptedMessage);
+          const sendResult = await sendTalkSasaSms(attemptedPhone, attemptedMessage);
           if (!sendResult.success) throw new Error(sendResult.error || "airtouch did not accept the progress/review SMS.");
           providerAccepted = true;
           const sentAt = new Date().toISOString();
