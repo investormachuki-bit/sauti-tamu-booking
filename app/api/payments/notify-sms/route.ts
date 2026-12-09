@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendTalkSasaSms } from "@/lib/talksasa";
+import { sendairtouchSms } from "@/lib/airtouch";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-KE", {
@@ -124,12 +124,12 @@ export async function POST(request: NextRequest) {
       .replace(/{{\s*due_date\s*}}/gi, nextDueDate || "not scheduled")
       .replace(/{{\s*next_due_date\s*}}/gi, nextDueDate || "not scheduled");
 
-    const result = await sendTalkSasaSms(student.whatsapp_number, message);
+    const result = await sendairtouchSms(student.whatsapp_number, message);
     const { error: historyError } = await supabaseServer.from("sms_messages").insert({
       recipient_name: student.full_name || null,
       recipient_phone: student.whatsapp_number,
       message,
-      provider: "talksasa",
+      provider: "airtouch",
       provider_status: result.success ? "success" : String(result.status || "error"),
       provider_response: result.response || result.error || null,
       status: result.success ? "accepted" : "failed",
@@ -167,7 +167,7 @@ export async function POST(request: NextRequest) {
         welcomeSmsSkipped = "Welcome SMS is only sent after the first payment for an enrollment.";
       } else {
         // Schedule the 30-day progress/review SMS from the moment the first
-        // payment receipt was accepted by TalkSasa. Unique enrollment_id keeps
+        // payment receipt was accepted by airtouch. Unique enrollment_id keeps
         // repeat receipt actions from creating duplicate follow-ups.
         const receiptAcceptedAt = new Date();
         const { error: progressScheduleError } = await supabaseServer
@@ -220,13 +220,13 @@ export async function POST(request: NextRequest) {
             const welcomeMessage = String(welcomeTemplate.message)
               .replace(/{{\\s*full_name\\s*}}/gi, fullName)
               .replace(/{{\\s*first_name\\s*}}/gi, firstName);
-            const welcomeResult = await sendTalkSasaSms(student.whatsapp_number, welcomeMessage);
+            const welcomeResult = await sendairtouchSms(student.whatsapp_number, welcomeMessage);
             const welcomeSentAt = new Date().toISOString();
             const { error: welcomeHistoryError } = await supabaseServer.from("sms_messages").insert({
               recipient_name: student.full_name || null,
               recipient_phone: student.whatsapp_number,
               message: welcomeMessage,
-              provider: "talksasa",
+              provider: "airtouch",
               provider_status: welcomeResult.success ? "success" : String(welcomeResult.errorCode || welcomeResult.status || "error"),
               provider_response: welcomeResult.response || welcomeResult.error || null,
               provider_message_id: welcomeResult.providerMessageId || null,
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
             if (welcomeHistoryError) console.error("Welcome SMS history insert failed:", welcomeHistoryError);
             welcomeSmsSent = welcomeResult.success;
             if (!welcomeResult.success) {
-              welcomeSmsSkipped = welcomeResult.error || "Welcome SMS was not accepted by TalkSasa.";
+              welcomeSmsSkipped = welcomeResult.error || "Welcome SMS was not accepted by airtouch.";
               console.error("First-payment welcome SMS failed:", welcomeResult.error);
             }
           }
