@@ -625,7 +625,7 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
 
   const [testSmsPhone, setTestSmsPhone] = useState("0796594295");
-  const [testSmsMessage, setTestSmsMessage] = useState("This is a test message from Sauti Tamu Piano Center. AirTouch SMS integration is working.");
+  const [testSmsMessage, setTestSmsMessage] = useState("This is a test message from Sauti Tamu Piano Center. TalkSasa SMS integration is working.");
   const [sendingTestSms, setSendingTestSms] = useState(false);
   const [testSmsResult, setTestSmsResult] = useState<{ success: boolean; message: string; providerResponse?: string } | null>(null);
 
@@ -639,7 +639,7 @@ export default function SettingsPage() {
       if (sessionError || !sessionData.session?.access_token) {
         throw new Error("Your admin session has expired. Please sign in again.");
       }
-      const response = await fetch("/api/admin/airtouch/test", {
+      const response = await fetch("/api/admin/talksasa/test", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -651,14 +651,14 @@ export default function SettingsPage() {
       if (!response.ok || !result.success) {
         setTestSmsResult({
           success: false,
-          message: result.error || "AirTouch could not send the test SMS.",
+          message: result.error || "TalkSasa could not send the test SMS.",
           providerResponse: result.providerResponse,
         });
         return;
       }
       setTestSmsResult({
         success: true,
-        message: result.message || "AirTouch accepted the SMS request.",
+        message: result.message || "TalkSasa accepted the SMS request.",
         providerResponse: result.providerResponse,
       });
     } catch (err) {
@@ -3158,15 +3158,15 @@ export default function SettingsPage() {
       </div>
 
       {/* ===================================================
-          AIRTOUCH SMS TEST
+          TALKSASA SMS TEST
       =================================================== */}
 
       <div className="mt-5">
         <Section
           icon={MessageCircle}
           eyebrow="SMS GATEWAY"
-          title="AirTouch SMS test"
-          description="Send a one-off test message using the AirTouch credentials configured in Render. This does not create a booking or alter reminder tasks."
+          title="TalkSasa SMS test"
+          description="Send a one-off test message using the TalkSasa credentials configured in Render. This does not create a booking or alter reminder tasks."
         >
           <div className="space-y-4 p-5 sm:p-6">
             <Field label="Recipient mobile number" help="Kenyan mobile number, for example 0796594295.">
@@ -3201,7 +3201,7 @@ export default function SettingsPage() {
             {testSmsResult && (
               <div className={`rounded-xl border px-4 py-3 ${testSmsResult.success ? "border-[#cce8d4] bg-[#f1fbf4]" : "border-[#f0caca] bg-[#fff5f5]"}`}>
                 <p className={`text-[10px] font-bold ${testSmsResult.success ? "text-green-800" : "text-red-800"}`}>
-                  {testSmsResult.success ? "AirTouch accepted the request" : "SMS test failed"}
+                  {testSmsResult.success ? "TalkSasa accepted the request" : "SMS test failed"}
                 </p>
                 <p className={`mt-1 text-[9px] ${testSmsResult.success ? "text-green-700" : "text-red-700"}`}>
                   {testSmsResult.message}
