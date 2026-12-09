@@ -1,7 +1,6 @@
 import "server-only";
-import { createHash } from "node:crypto";
 
-export type AirTouchResult = {
+export type SmsProviderResult = {
   success: boolean;
   status?: number;
   response?: string;
@@ -11,7 +10,7 @@ export type AirTouchResult = {
 };
 
 export function normalizeKenyanMsisdn(value: string): string {
-  const digits = value.replace(/\D/g, "");
+  const digits = value.replace(/\\D/g, "");
   if (digits.startsWith("00")) return digits.slice(2);
   if (digits.startsWith("254")) return digits;
   if (digits.startsWith("0")) return `254${digits.slice(1)}`;
@@ -19,102 +18,107 @@ export function normalizeKenyanMsisdn(value: string): string {
   return digits;
 }
 
+/**
+ * Temporary SMS gateway: TalkSasa.
+ * Existing call sites retain the legacy function name to keep this a provider-only swap.
+ */
 export async function sendAirTouchSms(
   msisdn: string,
   message: string,
-): Promise<AirTouchResult> {
-  // Trim values so accidental whitespace in Render configuration does not
-  // make a valid credential look absent or produce a malformed gateway URL.
-  const baseUrl = (process.env.AIRTOUCH_API_URL || "").trim();
-  const issn = (process.env.AIRTOUCH_ISSN || "SAUTI_TAMU").trim();
-  const username = (process.env.AIRTOUCH_USERNAME || "").trim();
-  const apiKey = (process.env.AIRTOUCH_API_KEY || "").trim();
+): Promise<SmsProviderResult> {
+  const apiKey = (process.env.TALKSASA_API_KEY || "").trim();
+  const senderId = (process.env.TALKSASA_SENDER_ID || "TALK-SASA").trim();
+  const apiUrl = (process.env.TALKSASA_API_URL || "https://bulksms.talksasa.com/api/v3/sms/send").trim();
 
-  const missingConfiguration = [
-    !baseUrl && "AIRTOUCH_API_URL",
-    !username && "AIRTOUCH_USERNAME",
-    !apiKey && "AIRTOUCH_API_KEY",
-  ].filter(Boolean) as string[];
-
-  if (missingConfiguration.length) {
-    // Names only: never log or return credential values.
-    console.error("AirTouch runtime configuration missing:", missingConfiguration);
+  if (!apiKey) {
+    console.error("TalkSasa runtime configuration missing: TALKSASA_API_KEY");
     return {
       success: false,
       errorCode: "configuration",
-      error: `AirTouch configuration is unavailable on this server instance (${missingConfiguration.join(", ")}). No SMS was sent. Please contact the administrator; do not repeatedly retry.`,
+      error: "TalkSasa API key is not configured on the server. No SMS was sent.",
     };
   }
 
   const recipient = normalizeKenyanMsisdn(msisdn);
-  if (!/^254[17]\d{8}$/.test(recipient)) {
-    return { success: false, errorCode: "invalid_recipient", error: "Invalid Kenyan mobile number. Use 07XXXXXXXX, 01XXXXXXXX, or 2547XXXXXXXX / 2541XXXXXXXX." };
+  if (!/^254[17]\\d{8}$/.test(recipient)) {
+    return {
+      success: false,
+      errorCode: "invalid_recipient",
+      error: "Invalid Kenyan mobile number. Use 07XXXXXXXX, 01XXXXXXXX, or 2547XXXXXXXX / 2541XXXXXXXX.",
+    };
   }
 
-  // AirTouch documentation specifies MD5(API key), hexadecimal, as the password.
-  const passwordHash = createHash("md5").update(apiKey, "utf8").digest("hex");
-
   try {
-    const response = await fetch(baseUrl, {
+    const response = await fetch(apiUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
       cache: "no-store",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify({
-        issn,
-        msisdn: Number(recipient),
-        text: message,
-        username,
-        password: passwordHash,
+        recipient,
+        sender_id: senderId,
+        type: "plain",
+        message,
       }),
     });
 
-    const rawBody = (await response.text()).slice(0, 1000);
-    // Redact secrets if the provider echoes request data in its response.
-    const body = rawBody
-      .replaceAll(username, "[redacted]")
-      .replaceAll(apiKey, "[redacted]")
-      .replaceAll(passwordHash, "[redacted]");
-
-    let providerCode: string | undefined;
-    let providerDescription: string | undefined;
-    let providerMessageId: string | undefined;
+    const rawBody = (await response.text()).slice(0, 1500);
+    const safeBody = rawBody.replaceAll(apiKey, "[redacted]");
+    let parsed: Record<string, unknown> = {};
     try {
-      const parsed = JSON.parse(rawBody) as {
-        status_code?: string | number;
-        status_desc?: string;
-        message_id?: string | number | null;
-      };
-      providerCode = parsed.status_code == null ? undefined : String(parsed.status_code);
-      providerDescription = parsed.status_desc;
-      providerMessageId = parsed.message_id == null ? undefined : String(parsed.message_id);
+      parsed = JSON.parse(rawBody) as Record<string, unknown>;
     } catch {
-      // Keep the raw, redacted provider response for diagnostics.
+      // Keep the provider response for the SMS history.
     }
 
-    const accepted = response.ok && providerCode === "1000";
+    const statusText = String(parsed.status || "").toLowerCase();
+    const providerMessageId =
+      parsed.id == null
+        ? (parsed.message_id == null ? undefined : String(parsed.message_id))
+        : String(parsed.id);
+    const accepted = response.ok && (
+      statusText === "success" ||
+      statusText === "queued" ||
+      parsed.success === true
+    );
+
+    const providerError = [
+      parsed.error,
+      parsed.message,
+      parsed.description,
+      parsed.errors,
+    ].find((value) => value != null);
+    const errorText = typeof providerError === "string"
+      ? providerError
+      : providerError != null
+        ? JSON.stringify(providerError)
+        : "";
+
     return {
       success: accepted,
       status: response.status,
-      response: body,
+      response: safeBody,
       providerMessageId,
       ...(!accepted
         ? {
-            errorCode: "provider_rejected",
-            error: providerCode
-              ? `AirTouch rejected the SMS (code ${providerCode}${providerDescription ? `: ${providerDescription}` : ""}).`
-              : `AirTouch returned an unexpected response (HTTP ${response.status}).`,
+            errorCode: "provider_rejected" as const,
+            error: errorText || `TalkSasa did not accept the SMS (HTTP ${response.status}).`,
           }
         : {}),
     };
   } catch (error) {
-    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    const timedOut = error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError");
     return {
       success: false,
       errorCode: timedOut ? "timeout" : "network",
       error: timedOut
-        ? "AirTouch did not respond within 15 seconds. Delivery is unknown; check SMS history before retrying to avoid duplicates."
-        : "Could not reach AirTouch. No provider acceptance was received; check connectivity and SMS history before retrying.",
+        ? "TalkSasa did not respond within 30 seconds. Check SMS history before retrying to avoid duplicates."
+        : "Could not reach TalkSasa. No provider acceptance was received; check SMS history before retrying.",
     };
   }
 }
