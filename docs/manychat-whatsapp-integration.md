@@ -55,7 +55,7 @@ The admin sidebar includes a standalone **ManyChat Contacts** page at `/admin/ma
 - Only contacts with `sms_marketing_opt_in = true` are loaded as campaign recipients.
 - Contacts are deduplicated by phone number when loaded.
 - Existing Manual, Leads, Trials, Students, and All audiences remain separate; ManyChat contacts are not silently added to All.
-- Sending still uses the existing AirTouch provider and batch limits.
+- Sending still uses the existing TalkSasa provider and batch limits.
 
 ## Endpoint response
 
