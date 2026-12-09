@@ -2,7 +2,7 @@
 
 ## What this integration does
 
-ManyChat sends each WhatsApp subscriber to the Sauti Tamu integration endpoint. Sauti Tamu stores the contact in the separate `manychat_whatsapp_contacts` table and exposes it as its own SMS Centre audience.
+ManyChat sends each WhatsApp subscriber to the Sauti Tamu integration endpoint. The endpoint normalizes the phone number and only stores valid Kenyan mobile numbers (`+2547XXXXXXXX` or `+2541XXXXXXXX`) in the separate `manychat_whatsapp_contacts` table. Contacts with other country codes or invalid numbers are ignored and are not saved.
 
 It does not create a lead, student, trial booking, or enrollment. It does not replace Resend or change the existing manual SMS workflow.
 
@@ -59,7 +59,7 @@ The admin sidebar includes a standalone **ManyChat Contacts** page at `/admin/ma
 
 ## Endpoint response
 
-A successful request returns HTTP 200 with `success: true` and the saved contact summary. Invalid payloads return HTTP 400; a missing or incorrect shared secret returns HTTP 401.
+A successful request returns HTTP 200 with `success: true` and the saved contact summary. A valid contact with a non-Kenyan or invalid phone number returns HTTP 200 with `success: true`, `saved: false`, and `ignored: true` so ManyChat does not retry an intentionally excluded contact. Missing/invalid Contact IDs return HTTP 400; a missing or incorrect shared secret returns HTTP 401.
 
 ## Deployment sequence
 
