@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendTalkSasaSms } from "@/lib/talksasa";
+import { sendairtouchSms } from "@/lib/airtouch";
 
 const TASK_TYPES = [
   "trial_reminder_24h",
@@ -31,7 +31,7 @@ async function processSms(request: NextRequest) {
     .limit(30);
 
   if (error) {
-    console.error("TalkSasa SMS task query failed:", error);
+    console.error("airtouch SMS task query failed:", error);
     return responseError("Could not load due SMS reminders.");
   }
 
@@ -131,8 +131,8 @@ async function processSms(request: NextRequest) {
       }
 
       attemptedMessage = message;
-      const sentResult = await sendTalkSasaSms(lead.whatsapp_number, message);
-      if (!sentResult.success) throw new Error(sentResult.error || "TalkSasa send failed.");
+      const sentResult = await sendairtouchSms(lead.whatsapp_number, message);
+      if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
       providerAccepted = true;
 
       const now = new Date().toISOString();
@@ -140,7 +140,7 @@ async function processSms(request: NextRequest) {
         recipient_name: lead.full_name || null,
         recipient_phone: lead.whatsapp_number,
         message,
-        provider: "talksasa",
+        provider: "airtouch",
         provider_status: "success",
         provider_response: sentResult.response || null,
         status: "accepted",
@@ -162,14 +162,14 @@ async function processSms(request: NextRequest) {
     } catch (err) {
       failed++;
       const message = err instanceof Error ? err.message : "Unknown SMS error.";
-      console.error(`TalkSasa SMS task ${task.id} failed:`, message);
+      console.error(`airtouch SMS task ${task.id} failed:`, message);
       if (!providerAccepted) {
         if (attemptedPhone && attemptedMessage) {
           const { error: failureLogError } = await supabaseServer.from("sms_messages").insert({
             recipient_name: attemptedName || null,
             recipient_phone: attemptedPhone,
             message: attemptedMessage,
-            provider: "talksasa",
+            provider: "airtouch",
             provider_status: "error",
             provider_response: message,
             status: "failed",
@@ -327,14 +327,14 @@ async function processSms(request: NextRequest) {
             .replace(/{{\s*balance\s*}}/gi, formatMoney(remainingBalance))
             .replace(/{{\s*due_date\s*}}/gi, formatDate(String(schedule.due_date)));
 
-          const sentResult = await sendTalkSasaSms(student.whatsapp_number, message);
-          if (!sentResult.success) throw new Error(sentResult.error || "TalkSasa send failed.");
+          const sentResult = await sendairtouchSms(student.whatsapp_number, message);
+          if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
           const sentAt = new Date().toISOString();
           const { error: smsLogError } = await supabaseServer.from("sms_messages").insert({
             recipient_name: student.full_name || null,
             recipient_phone: student.whatsapp_number,
             message,
-            provider: "talksasa",
+            provider: "airtouch",
             provider_status: "success",
             provider_response: sentResult.response || null,
             status: "accepted",
@@ -412,15 +412,15 @@ async function processSms(request: NextRequest) {
       const firstName = String(contact.first_name || "").trim() || String(contact.full_name || "").trim().split(/\s+/)[0] || "there";
       const message = String(template.message).replace(/{{\s*(?:first_name|full_name)\s*}}/gi, firstName);
       attemptedMessage = message;
-      const sentResult = await sendTalkSasaSms(contact.phone_e164, message);
-      if (!sentResult.success) throw new Error(sentResult.error || "TalkSasa send failed.");
+      const sentResult = await sendairtouchSms(contact.phone_e164, message);
+      if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
       providerAccepted = true;
       const now = new Date().toISOString();
       const { error: logError } = await supabaseServer.from("sms_messages").insert({
         recipient_name: contact.full_name || null,
         recipient_phone: contact.phone_e164,
         message,
-        provider: "talksasa",
+        provider: "airtouch",
         provider_status: "success",
         provider_response: sentResult.response || null,
         status: "accepted",
@@ -444,7 +444,7 @@ async function processSms(request: NextRequest) {
             recipient_name: attemptedName || null,
             recipient_phone: attemptedPhone,
             message: attemptedMessage,
-            provider: "talksasa",
+            provider: "airtouch",
             provider_status: "error",
             provider_response: message,
             status: "failed",
@@ -645,15 +645,15 @@ async function processSms(request: NextRequest) {
             attemptedName = student.full_name || "";
             attemptedMessage = String(template.message)
               .replace(/{{\s*full_name\s*}}/gi, student.full_name || "there");
-            const sentResult = await sendTalkSasaSms(attemptedPhone, attemptedMessage);
-            if (!sentResult.success) throw new Error(sentResult.error || "TalkSasa send failed.");
+            const sentResult = await sendairtouchSms(attemptedPhone, attemptedMessage);
+            if (!sentResult.success) throw new Error(sentResult.error || "airtouch send failed.");
             providerAccepted = true;
             const sentAt = new Date().toISOString();
             const { error: historyError } = await supabaseServer.from("sms_messages").insert({
               recipient_name: attemptedName || null,
               recipient_phone: attemptedPhone,
               message: attemptedMessage,
-              provider: "talksasa",
+              provider: "airtouch",
               provider_status: "success",
               provider_response: sentResult.response || null,
               provider_message_id: sentResult.providerMessageId || null,
@@ -686,7 +686,7 @@ async function processSms(request: NextRequest) {
                 recipient_name: attemptedName || null,
                 recipient_phone: attemptedPhone,
                 message: attemptedMessage,
-                provider: "talksasa",
+                provider: "airtouch",
                 provider_status: "error",
                 provider_response: errorMessage,
                 status: "failed",
@@ -715,7 +715,7 @@ async function processSms(request: NextRequest) {
 
 
   // End the 14-day grace period on its final calendar day. The count starts
-  // the day after the 90-day completion SMS is accepted by TalkSasa.
+  // the day after the 90-day completion SMS is accepted by airtouch.
   let gracePeriodCompleted = 0;
   let gracePeriodSmsSent = 0;
   let gracePeriodSmsFailed = 0;
@@ -751,13 +751,13 @@ async function processSms(request: NextRequest) {
           if (student?.status === "active" && enrollment?.status === "active" && template?.enabled && student.whatsapp_number?.trim()) {
             const firstName = String(student.full_name || "there").trim().split(/\s+/)[0] || "there";
             const message = String(template.message).replace(/{{\s*first_name\s*}}/gi, firstName).replace(/{{\s*full_name\s*}}/gi, student.full_name || "there");
-            const sent = await sendTalkSasaSms(student.whatsapp_number, message);
-            if (!sent.success) throw new Error(sent.error || "TalkSasa did not accept the grace-period SMS.");
+            const sent = await sendairtouchSms(student.whatsapp_number, message);
+            if (!sent.success) throw new Error(sent.error || "airtouch did not accept the grace-period SMS.");
             accepted = true;
             const sentAt = new Date().toISOString();
             const { error: logError } = await supabaseServer.from("sms_messages").insert({
               recipient_name: student.full_name || null, recipient_phone: student.whatsapp_number, message,
-              provider: "talksasa", provider_status: "success", provider_response: sent.response || null,
+              provider: "airtouch", provider_status: "success", provider_response: sent.response || null,
               provider_message_id: sent.providerMessageId || null, status: "accepted",
               delivery_status: "accepted_by_provider", delivery_status_updated_at: sentAt,
               source: `student_grace_period_ended:${row.enrollment_id}`, sent_by: null,
@@ -771,7 +771,7 @@ async function processSms(request: NextRequest) {
           smsError = error instanceof Error ? error.message : "Grace-period SMS failed.";
           gracePeriodSmsFailed++;
         }
-        // Complete the actual student lifecycle even if TalkSasa rejects the SMS;
+        // Complete the actual student lifecycle even if airtouch rejects the SMS;
         // an SMS failure must never extend the grace period.
         const { error: lifecycleError } = await supabaseServer.rpc("complete_student_lifecycle", {
           p_student_id: row.student_id, p_enrollment_id: row.enrollment_id,
@@ -986,15 +986,15 @@ async function processSms(request: NextRequest) {
               .replace(/{{\s*first_name\s*}}/gi, firstName)
               .replace(/{{\s*end_date\s*}}/gi, formatEndDate(String(notice.end_date)));
 
-            const sendResult = await sendTalkSasaSms(attemptedPhone, attemptedMessage);
-            if (!sendResult.success) throw new Error(sendResult.error || "TalkSasa send failed.");
+            const sendResult = await sendairtouchSms(attemptedPhone, attemptedMessage);
+            if (!sendResult.success) throw new Error(sendResult.error || "airtouch send failed.");
             providerAccepted = true;
             const sentAt = new Date().toISOString();
             const { error: historyError } = await supabaseServer.from("sms_messages").insert({
               recipient_name: attemptedName,
               recipient_phone: attemptedPhone,
               message: attemptedMessage,
-              provider: "talksasa",
+              provider: "airtouch",
               provider_status: "success",
               provider_response: sendResult.response || null,
               provider_message_id: sendResult.providerMessageId || null,
@@ -1024,7 +1024,7 @@ async function processSms(request: NextRequest) {
                 recipient_name: attemptedName || null,
                 recipient_phone: attemptedPhone,
                 message: attemptedMessage,
-                provider: "talksasa",
+                provider: "airtouch",
                 provider_status: "error",
                 provider_response: errorMessage,
                 status: "failed",
@@ -1125,14 +1125,14 @@ async function processSms(request: NextRequest) {
             .replace(/{{\s*instrument\s*}}/gi, instrument)
             .replace(/{{\s*programme_name\s*}}/gi, programmeName)
             .replace(/{{\s*review_link\s*}}/gi, String(template.review_link || ""));
-          const sendResult = await sendTalkSasaSms(attemptedPhone, attemptedMessage);
-          if (!sendResult.success) throw new Error(sendResult.error || "TalkSasa did not accept the progress/review SMS.");
+          const sendResult = await sendairtouchSms(attemptedPhone, attemptedMessage);
+          if (!sendResult.success) throw new Error(sendResult.error || "airtouch did not accept the progress/review SMS.");
           providerAccepted = true;
           const sentAt = new Date().toISOString();
           const source = `student_30_day_progress_review:${schedule.enrollment_id}`;
           const { error: historyError } = await supabaseServer.from("sms_messages").insert({
             recipient_name: attemptedName, recipient_phone: attemptedPhone, message: attemptedMessage,
-            provider: "talksasa", provider_status: "success", provider_response: sendResult.response || null,
+            provider: "airtouch", provider_status: "success", provider_response: sendResult.response || null,
             provider_message_id: sendResult.providerMessageId || null, status: "accepted",
             delivery_status: "accepted_by_provider", delivery_status_updated_at: sentAt, source, sent_by: null,
           });
@@ -1148,7 +1148,7 @@ async function processSms(request: NextRequest) {
           if (!providerAccepted && attemptedPhone && attemptedMessage) {
             const { error: historyError } = await supabaseServer.from("sms_messages").insert({
               recipient_name: attemptedName || null, recipient_phone: attemptedPhone, message: attemptedMessage,
-              provider: "talksasa", provider_status: "error", provider_response: errorMessage, status: "failed",
+              provider: "airtouch", provider_status: "error", provider_response: errorMessage, status: "failed",
               delivery_status: "not_accepted", delivery_status_updated_at: new Date().toISOString(),
               source: `student_30_day_progress_review:${schedule.enrollment_id}`, sent_by: null,
             });
