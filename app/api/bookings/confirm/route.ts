@@ -654,7 +654,7 @@ export async function POST(request: NextRequest) {
         recipient_phone: cleanWhatsapp,
         message: smsMessage,
         provider: "talksasa",
-        provider_status: smsResult.success ? "1000" : String(smsResult.status || "error"),
+        provider_status: smsResult.success ? "success" : String(smsResult.status || "error"),
         provider_response: smsResult.response || smsResult.error || null,
         status: smsResult.success ? "accepted" : "failed",
         source: "trial_booking_confirmation",
