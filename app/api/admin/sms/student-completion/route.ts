@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       recipient_phone: phone,
       message,
       provider: "talksasa",
-      provider_status: accepted ? "1000" : (sent.errorCode || String(sent.status || "error")),
+      provider_status: accepted ? "success" : (sent.errorCode || String(sent.status || "error")),
       provider_response: sent.response || sent.error || null,
       provider_message_id: sent.providerMessageId || null,
       status: accepted ? "accepted" : "failed",
