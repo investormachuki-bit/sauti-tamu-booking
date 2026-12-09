@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { supabaseServer } from "@/lib/supabase-server";
 import { renderSautiTamuEmail } from "@/lib/email-template-renderer";
-import { sendAirTouchSms } from "@/lib/airtouch";
+import { sendTalkSasaSms } from "@/lib/talksasa";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const NAIROBI_TIME_ZONE = "Africa/Nairobi";
@@ -595,7 +595,7 @@ export async function POST(request: NextRequest) {
         .eq("id", booking.booking_id)
         .single();
 
-    let smsResult: Awaited<ReturnType<typeof sendAirTouchSms>> = {
+    let smsResult: Awaited<ReturnType<typeof sendTalkSasaSms>> = {
       success: false,
       error: "SMS not attempted",
     };
@@ -639,12 +639,12 @@ export async function POST(request: NextRequest) {
     const defaultBookingSms = "Hello {{full_name}}, your Sauti Tamu trial lesson is confirmed for {{lesson_date}}{{lesson_time}}. We look forward to welcoming you. For enquiries, contact Sauti Tamu Piano Center.";
     const smsMessage = bookingSmsTemplate?.enabled === false ? "" : (bookingSmsTemplate?.message || defaultBookingSms).replace(/{{\s*full_name\s*}}/gi, cleanName).replace(/{{\s*lesson_date\s*}}/gi, lessonDateText).replace(/{{\s*lesson_time\s*}}/gi, lessonTimeText ? ` at ${lessonTimeText}` : "");
     try {
-      if (smsMessage) smsResult = await sendAirTouchSms(cleanWhatsapp, smsMessage);
+      if (smsMessage) smsResult = await sendTalkSasaSms(cleanWhatsapp, smsMessage);
       if (!smsResult.success) {
-        console.error("AirTouch booking confirmation SMS failed:", smsResult.error);
+        console.error("TalkSasa booking confirmation SMS failed:", smsResult.error);
       }
     } catch (smsError) {
-      console.error("AirTouch booking confirmation SMS error:", smsError);
+      console.error("TalkSasa booking confirmation SMS error:", smsError);
       smsResult = { success: false, error: smsError instanceof Error ? smsError.message : "SMS send failed." };
     }
 
@@ -653,7 +653,7 @@ export async function POST(request: NextRequest) {
         recipient_name: cleanName,
         recipient_phone: cleanWhatsapp,
         message: smsMessage,
-        provider: "airtouch",
+        provider: "talksasa",
         provider_status: smsResult.success ? "1000" : String(smsResult.status || "error"),
         provider_response: smsResult.response || smsResult.error || null,
         status: smsResult.success ? "accepted" : "failed",
@@ -697,7 +697,7 @@ export async function POST(request: NextRequest) {
           .in("task_type", reminderOffsets.map(([taskType]) => taskType));
 
         if (existingSmsTasksError) {
-          console.error("Could not check existing AirTouch SMS reminders:", existingSmsTasksError);
+          console.error("Could not check existing TalkSasa SMS reminders:", existingSmsTasksError);
         } else {
           const existingTypes = new Set((existingSmsTasks || []).map((task) => task.task_type));
           const missingSmsTasks = smsTasks.filter((task) => !existingTypes.has(task.task_type));
@@ -706,7 +706,7 @@ export async function POST(request: NextRequest) {
               .from("follow_up_tasks")
               .insert(missingSmsTasks);
             if (queueError) {
-              console.error("Could not queue AirTouch SMS reminders:", queueError);
+              console.error("Could not queue TalkSasa SMS reminders:", queueError);
             }
           }
         }
