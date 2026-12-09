@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { normalizeKenyanMsisdn, sendairtouchSms } from "@/lib/airtouch";
+import { normalizeKenyanMsisdn, sendTalkSasaSms } from "@/lib/talksasa";
 
 export const runtime = "nodejs";
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
     const phone = normalizeKenyanMsisdn(student.whatsapp_number);
     const message = String(template.message).replace(/{{\s*full_name\s*}}/gi, student.full_name || "there");
-    const sent = await sendairtouchSms(phone, message);
+    const sent = await sendTalkSasaSms(phone, message);
     const accepted = sent.success;
     const { error: logError } = await supabaseServer.from("sms_messages").insert({
       recipient_name: student.full_name || null,
