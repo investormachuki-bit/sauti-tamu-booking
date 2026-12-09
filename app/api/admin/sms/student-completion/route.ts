@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { normalizeKenyanMsisdn, sendAirTouchSms } from "@/lib/airtouch";
+import { normalizeKenyanMsisdn, sendTalkSasaSms } from "@/lib/talksasa";
 
 export const runtime = "nodejs";
 
@@ -37,13 +37,13 @@ export async function POST(request: NextRequest) {
 
     const phone = normalizeKenyanMsisdn(student.whatsapp_number);
     const message = String(template.message).replace(/{{\s*full_name\s*}}/gi, student.full_name || "there");
-    const sent = await sendAirTouchSms(phone, message);
+    const sent = await sendTalkSasaSms(phone, message);
     const accepted = sent.success;
     const { error: logError } = await supabaseServer.from("sms_messages").insert({
       recipient_name: student.full_name || null,
       recipient_phone: phone,
       message,
-      provider: "airtouch",
+      provider: "talksasa",
       provider_status: accepted ? "1000" : (sent.errorCode || String(sent.status || "error")),
       provider_response: sent.response || sent.error || null,
       provider_message_id: sent.providerMessageId || null,
@@ -54,8 +54,8 @@ export async function POST(request: NextRequest) {
       sent_by: auth.user.id,
     });
 
-    if (!accepted) return NextResponse.json({ success: false, error: sent.error || "AirTouch did not accept the completion SMS.", auditSaved: !logError }, { status: 502 });
-    return NextResponse.json({ success: true, status: "accepted", auditSaved: !logError, message: "AirTouch accepted the student completion SMS; handset delivery is not confirmed." });
+    if (!accepted) return NextResponse.json({ success: false, error: sent.error || "TalkSasa did not accept the completion SMS.", auditSaved: !logError }, { status: 502 });
+    return NextResponse.json({ success: true, status: "accepted", auditSaved: !logError, message: "TalkSasa accepted the student completion SMS; handset delivery is not confirmed." });
   } catch (error) {
     console.error("Student completion SMS failed:", error);
     return NextResponse.json({ error: "Could not process the student completion SMS." }, { status: 500 });
