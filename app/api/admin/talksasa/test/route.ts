@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendairtouchSms } from "@/lib/airtouch";
+import { sendTalkSasaSms } from "@/lib/talksasa";
 
 export const runtime = "nodejs";
 
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Test messages are limited to 480 characters." }, { status: 400 });
     }
 
-    const result = await sendairtouchSms(phone, message);
+    const result = await sendTalkSasaSms(phone, message);
     const accepted = result.success;
     const { data: auditRecord, error: auditError } = await supabaseServer
       .from("sms_messages")
