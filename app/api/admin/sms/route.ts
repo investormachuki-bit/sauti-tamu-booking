@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendairtouchSms, normalizeKenyanMsisdn } from "@/lib/airtouch";
+import { sendTalkSasaSms, normalizeKenyanMsisdn } from "@/lib/talksasa";
 
 export const runtime = "nodejs";
 
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
       const personalized = message
         .replace(/{{\s*full_name\s*}}/gi, fullName)
         .replace(/{{\s*first_name\s*}}/gi, firstName);
-      const sent = await sendairtouchSms(recipient.phone, personalized);
+      const sent = await sendTalkSasaSms(recipient.phone, personalized);
       const status = sent.success ? "accepted" : "failed";
       const { error: logError } = await supabaseServer.from("sms_messages").insert({
         recipient_name: recipient.name || null,
