@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendairtouchSms } from "@/lib/airtouch";
+import { sendTalkSasaSms } from "@/lib/talksasa";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-KE", {
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
       .replace(/{{\s*due_date\s*}}/gi, nextDueDate || "not scheduled")
       .replace(/{{\s*next_due_date\s*}}/gi, nextDueDate || "not scheduled");
 
-    const result = await sendairtouchSms(student.whatsapp_number, message);
+    const result = await sendTalkSasaSms(student.whatsapp_number, message);
     const { error: historyError } = await supabaseServer.from("sms_messages").insert({
       recipient_name: student.full_name || null,
       recipient_phone: student.whatsapp_number,
@@ -220,7 +220,7 @@ export async function POST(request: NextRequest) {
             const welcomeMessage = String(welcomeTemplate.message)
               .replace(/{{\\s*full_name\\s*}}/gi, fullName)
               .replace(/{{\\s*first_name\\s*}}/gi, firstName);
-            const welcomeResult = await sendairtouchSms(student.whatsapp_number, welcomeMessage);
+            const welcomeResult = await sendTalkSasaSms(student.whatsapp_number, welcomeMessage);
             const welcomeSentAt = new Date().toISOString();
             const { error: welcomeHistoryError } = await supabaseServer.from("sms_messages").insert({
               recipient_name: student.full_name || null,
