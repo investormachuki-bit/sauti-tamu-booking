@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
-import { sendTalkSasaSms } from "@/lib/talksasa";
+import { sendairtouchSms } from "@/lib/airtouch";
 
 export const runtime = "nodejs";
 
@@ -31,40 +31,40 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Test messages are limited to 480 characters." }, { status: 400 });
     }
 
-    const result = await sendTalkSasaSms(phone, message);
+    const result = await sendairtouchSms(phone, message);
     const accepted = result.success;
     const { data: auditRecord, error: auditError } = await supabaseServer
       .from("sms_messages")
       .insert({
-        recipient_name: "TalkSasa test",
+        recipient_name: "airtouch test",
         recipient_phone: phone,
         message,
-        provider: "talksasa",
+        provider: "airtouch",
         provider_status: accepted ? "success" : (result.errorCode || String(result.status || "error")),
         provider_response: result.response || result.error || null,
         provider_message_id: result.providerMessageId || null,
         status: accepted ? "accepted" : "failed",
         delivery_status: accepted ? "accepted_by_provider" : "not_accepted",
         delivery_status_updated_at: new Date().toISOString(),
-        source: "talksasa_test",
+        source: "airtouch_test",
         sent_by: authData.user.id,
       })
       .select("id")
       .single();
 
     if (auditError) {
-      console.error("TalkSasa test SMS audit write failed:", { message: auditError.message });
+      console.error("airtouch test SMS audit write failed:", { message: auditError.message });
     }
 
     if (!accepted) {
-      console.error("TalkSasa test SMS failed:", {
+      console.error("airtouch test SMS failed:", {
         error: result.error,
         status: result.status,
         providerResponse: result.response,
       });
       return NextResponse.json({
         success: false,
-        error: result.error || "TalkSasa rejected the test message.",
+        error: result.error || "airtouch rejected the test message.",
         providerResponse: result.response,
         auditSaved: !auditError,
         auditId: auditRecord?.id || null,
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "TalkSasa accepted the request. This is not a delivery confirmation.",
+      message: "airtouch accepted the request. This is not a delivery confirmation.",
       providerResponse: result.response,
       providerMessageId: result.providerMessageId || null,
       deliveryStatus: "accepted_by_provider",
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       status: result.status,
     });
   } catch (error) {
-    console.error("TalkSasa test endpoint error:", error);
+    console.error("airtouch test endpoint error:", error);
     return NextResponse.json({ success: false, error: "Could not process the test SMS request." }, { status: 500 });
   }
 }
