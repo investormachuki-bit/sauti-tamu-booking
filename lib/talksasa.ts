@@ -11,11 +11,11 @@ export type SmsProviderResult = {
 };
 
 export function normalizeKenyanMsisdn(value: string): string {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   if (digits.startsWith("00")) return digits.slice(2);
   if (digits.startsWith("254")) return digits;
-  if (digits.startsWith("0")) return `254${digits.slice(1)}`;
-  if (digits.length === 9) return `254${digits}`;
+  if (digits.startsWith("0")) return \`254\${digits.slice(1)}\`;
+  if (digits.length === 9) return \`254\${digits}\`;
   return digits;
 }
 
@@ -25,7 +25,6 @@ export async function sendTalkSasaSms(msisdn: string, message: string): Promise<
   const issn = (process.env.AIRTOUCH_ISSN || "SAUTI_TAMU").trim();
   const username = (process.env.AIRTOUCH_USERNAME || "").trim();
   const apiKey = (process.env.AIRTOUCH_API_KEY || "").trim();
-
   const missing = [
     !baseUrl && "AIRTOUCH_API_URL",
     !username && "AIRTOUCH_USERNAME",
@@ -34,15 +33,11 @@ export async function sendTalkSasaSms(msisdn: string, message: string): Promise<
 
   if (missing.length) {
     console.error("AirTouch runtime configuration missing:", missing);
-    return {
-      success: false,
-      errorCode: "configuration",
-      error: `AirTouch configuration is unavailable on this server instance (${missing.join(", ")}). No SMS was sent.`,
-    };
+    return { success: false, errorCode: "configuration", error: \`AirTouch configuration is unavailable on this server instance (\${missing.join(", ")}). No SMS was sent.\` };
   }
 
   const recipient = normalizeKenyanMsisdn(msisdn);
-  if (!/^254[17]\\d{8}$/.test(recipient)) {
+  if (!/^254[17]\d{8}$/.test(recipient)) {
     return { success: false, errorCode: "invalid_recipient", error: "Invalid Kenyan mobile number. Use 07XXXXXXXX, 01XXXXXXXX, or 2547XXXXXXXX / 2541XXXXXXXX." };
   }
 
@@ -76,7 +71,7 @@ export async function sendTalkSasaSms(msisdn: string, message: string): Promise<
       providerMessageId,
       ...(!accepted ? {
         errorCode: "provider_rejected" as const,
-        error: code ? `AirTouch rejected the SMS (code ${code}${description ? `: ${description}` : ""}).` : `AirTouch returned an unexpected response (HTTP ${response.status}).`,
+        error: code ? \`AirTouch rejected the SMS (code \${code}\${description ? \`: \${description}\` : ""}).\` : \`AirTouch returned an unexpected response (HTTP \${response.status}).\`,
       } : {}),
     };
   } catch (error) {
